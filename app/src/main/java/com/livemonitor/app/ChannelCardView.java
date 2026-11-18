@@ -37,6 +37,7 @@ public final class ChannelCardView extends LinearLayout {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(VERTICAL);
         AppCardStyle.applyChannelCard(context, card);
+        card.setPadding(dp(12), dp(10), dp(12), dp(9));
         addView(card, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         LinearLayout titleRow = new LinearLayout(context);
@@ -44,15 +45,15 @@ public final class ChannelCardView extends LinearLayout {
         TextView title = new TextView(context);
         title.setText(model.title);
         title.setTextColor(Color.WHITE);
-        title.setTextSize(24);
+        title.setTextSize(19);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        titleRow.addView(title, new LayoutParams(0, dp(34), 1f));
+        titleRow.addView(title, new LayoutParams(0, dp(28), 1f));
 
         TextView badge = new TextView(context);
         badge.setText(model.badgeLabel);
-        badge.setTextSize(12);
+        badge.setTextSize(11);
         badge.setGravity(Gravity.CENTER);
         badge.setSingleLine(true);
         badge.setTextColor(context.getResources().getColor(model.badgeStyle == BADGE_RECORDING || model.badgeStyle == BADGE_FINALIZING
@@ -63,19 +64,20 @@ public final class ChannelCardView extends LinearLayout {
             ? R.drawable.lm_status_recording_background
             : model.badgeStyle == BADGE_PAUSED ? R.drawable.lm_status_paused_background
             : model.badgeStyle == BADGE_STOPPED ? R.drawable.lm_status_stopped_background : R.drawable.lm_status_paused_background);
-        titleRow.addView(badge, new LayoutParams(dp(100), dp(26)));
-        card.addView(titleRow, new LayoutParams(LayoutParams.MATCH_PARENT, dp(34)));
+        titleRow.addView(badge, new LayoutParams(dp(88), dp(22)));
+        card.addView(titleRow, new LayoutParams(LayoutParams.MATCH_PARENT, dp(28)));
 
         TextView sub = new TextView(context);
         sub.setText(model.subLine == null ? "—" : model.subLine);
-        sub.setTextSize(15);
+        sub.setTextSize(13);
         sub.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         sub.setTextColor(context.getResources().getColor(model.subLineError ? R.color.danger
             : "Waiting for stream".contentEquals(model.subLine == null ? "" : model.subLine)
                 ? R.color.lm_text_secondary : R.color.lm_text_primary));
         sub.setMaxLines(2);
         sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LayoutParams subParams = new LayoutParams(LayoutParams.MATCH_PARENT, dp(40));
+        sub.setMinHeight(dp(24));
+        LayoutParams subParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         card.addView(sub, subParams);
 
         LinearLayout stats = new LinearLayout(context);
@@ -83,7 +85,7 @@ public final class ChannelCardView extends LinearLayout {
         addStat(context, stats, model.statLabel1, model.stat1, false);
         addStat(context, stats, model.statLabel2, model.stat2, true);
         addStat(context, stats, model.statLabel3, model.stat3, true);
-        LayoutParams statsParams = new LayoutParams(LayoutParams.MATCH_PARENT, dp(46));
+        LayoutParams statsParams = new LayoutParams(LayoutParams.MATCH_PARENT, dp(38));
         card.addView(stats, statsParams);
 
         LinearLayout buttons = new LinearLayout(context);
@@ -91,8 +93,8 @@ public final class ChannelCardView extends LinearLayout {
         addButton(context, buttons, model.button1, model.button1Enabled, model.button1Click, false);
         addButton(context, buttons, model.button2, model.button2Enabled, model.button2Click, true);
         addButton(context, buttons, model.button3, model.button3Enabled, model.button3Click, true);
-        LayoutParams buttonParams = new LayoutParams(LayoutParams.MATCH_PARENT, dp(44));
-        buttonParams.topMargin = dp(8);
+        LayoutParams buttonParams = new LayoutParams(LayoutParams.MATCH_PARENT, dp(38));
+        buttonParams.topMargin = dp(6);
         card.addView(buttons, buttonParams);
         card.setOnClickListener(model.cardClick);
     }
@@ -104,20 +106,20 @@ public final class ChannelCardView extends LinearLayout {
         TextView caption = new TextView(context);
         caption.setText(label == null ? "" : label);
         caption.setTextColor(context.getResources().getColor(R.color.lm_text_secondary));
-        caption.setTextSize(11);
+        caption.setTextSize(10);
         caption.setGravity(Gravity.CENTER);
         caption.setSingleLine(true);
         caption.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        cell.addView(caption, new LayoutParams(LayoutParams.MATCH_PARENT, dp(16)));
+        cell.addView(caption, new LayoutParams(LayoutParams.MATCH_PARENT, dp(14)));
         TextView stat = new TextView(context);
         stat.setText(value == null || value.isEmpty() ? "—" : value);
         stat.setTextColor(context.getResources().getColor(R.color.lm_text_primary));
-        stat.setTextSize(16);
+        stat.setTextSize(14);
         stat.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         stat.setGravity(Gravity.CENTER);
         stat.setSingleLine(true);
         stat.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        cell.addView(stat, new LayoutParams(LayoutParams.MATCH_PARENT, dp(26)));
+        cell.addView(stat, new LayoutParams(LayoutParams.MATCH_PARENT, dp(22)));
         LayoutParams params = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
         if (gap) params.leftMargin = dp(8);
         row.addView(cell, params);
@@ -127,13 +129,14 @@ public final class ChannelCardView extends LinearLayout {
         Button button = new Button(context);
         button.setText(label);
         AppCardStyle.styleHomeActionButton(context, button);
+        button.setTextSize(13);
         button.setEnabled(enabled);
         if ("Delete".equals(label)) {
             button.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_delete_24, 0, 0, 0);
             button.setCompoundDrawablePadding(dp(4));
         }
         button.setOnClickListener(click);
-        LayoutParams params = new LayoutParams(0, dp(44), 1f);
+        LayoutParams params = new LayoutParams(0, dp(38), 1f);
         if (gap) params.leftMargin = dp(8);
         row.addView(button, params);
     }
