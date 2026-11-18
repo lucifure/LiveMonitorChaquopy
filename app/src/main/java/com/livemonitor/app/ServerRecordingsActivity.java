@@ -337,12 +337,28 @@ public class ServerRecordingsActivity extends AppCompatActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout thumbnailFrame = new FrameLayout(this);
         ImageView thumbnail = new ImageView(this);
         thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
         thumbnail.setBackgroundColor(getResources().getColor(R.color.lm_bg_deep));
+        thumbnailFrame.addView(thumbnail, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        TextView lengthBadge = new TextView(this);
+        lengthBadge.setTextColor(0xFFFFFFFF);
+        lengthBadge.setTextSize(12);
+        lengthBadge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        lengthBadge.setGravity(Gravity.CENTER);
+        lengthBadge.setPadding(dp(6), dp(2), dp(6), dp(2));
+        android.graphics.drawable.GradientDrawable badgeBackground = new android.graphics.drawable.GradientDrawable();
+        badgeBackground.setColor(android.graphics.Color.argb(190, 0, 0, 0));
+        badgeBackground.setCornerRadius(dp(3));
+        lengthBadge.setBackground(badgeBackground);
+        FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.BOTTOM);
+        badgeParams.setMargins(0, 0, dp(6), dp(5));
+        thumbnailFrame.addView(lengthBadge, badgeParams);
         LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(dp(120), dp(68));
         imageParams.rightMargin = dp(12);
-        row.addView(thumbnail, imageParams);
+        row.addView(thumbnailFrame, imageParams);
+        long badgeSeconds = -1L;
         LinearLayout info = new LinearLayout(this);
         info.setOrientation(LinearLayout.VERTICAL);
         row.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -355,6 +371,7 @@ public class ServerRecordingsActivity extends AppCompatActivity {
             java.util.Collections.sort(ordered, (left, right) -> Long.compare(left.modified, right.modified));
             StringBuilder parts = new StringBuilder("Part lengths: ");
             for (int i = 0; i < ordered.size(); i++) {
+                badgeSeconds = Math.max(badgeSeconds, ordered.get(i).durationSeconds);
                 if (i > 0) parts.append(" + ");
                 String length = durationLabel(ordered.get(i).durationSeconds);
                 parts.append(length.isEmpty() ? "?" : length);
@@ -365,12 +382,15 @@ public class ServerRecordingsActivity extends AppCompatActivity {
         } else {
             ServerRecordingGrouper.RemoteFile file = group.mediaFiles.get(0);
             info.addView(text(file.name, 16));
-            String duration = durationLabel(file.durationSeconds);
-            String detailsText = (duration.isEmpty() ? "" : duration + " · ") + bytes(group.totalSize) + " · " + relative(group.modified);
+            badgeSeconds = file.durationSeconds;
+            String detailsText = bytes(group.totalSize) + " · " + relative(group.modified);
             TextView details = text(detailsText, 13);
             details.setTextColor(getResources().getColor(R.color.lm_text_secondary));
             info.addView(details);
         }
+        String badgeText = durationLabel(badgeSeconds);
+        lengthBadge.setText(badgeText);
+        lengthBadge.setVisibility(badgeText.isEmpty() ? View.GONE : View.VISIBLE);
         card.addView(row);
         loadThumbnail(thumbnail, group);
     }
