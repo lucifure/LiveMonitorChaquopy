@@ -40,6 +40,7 @@ public class ServerLogActivity extends AppCompatActivity {
     private ScrollView scrollView;
     private String selectedFilter = "ALL";
     private AppStorage storage;
+    private boolean stickToBottom = true;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -72,6 +73,12 @@ public class ServerLogActivity extends AppCompatActivity {
         addAction(actions, "Refresh", v -> refresh()); addAction(actions, "Copy Log", v -> copyLog()); addAction(actions, "Save Log", v -> saveLog()); addAction(actions, "Clear Log", v -> confirmClear()); root.addView(actions);
 
         scrollView = new ScrollView(this); scrollView.setFillViewport(true); scrollView.setBackgroundColor(Color.rgb(15, 15, 15));
+        scrollView.getViewTreeObserver().addOnScrollChangedListener(() -> {
+            if (scrollView.getChildCount() > 0) {
+                View child = scrollView.getChildAt(0);
+                stickToBottom = scrollView.getScrollY() + scrollView.getHeight() >= child.getHeight() - dp(24);
+            }
+        });
         logText = new TextView(this); logText.setTextSize(12); logText.setTextColor(Color.rgb(224, 224, 224)); logText.setTextIsSelectable(true); logText.setPadding(0, dp(8), 0, dp(8)); scrollView.addView(logText);
         LinearLayout.LayoutParams logParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f); logParams.topMargin = dp(6); root.addView(scrollView, logParams);
         Button close = new Button(this); close.setText("Close"); close.setAllCaps(false); close.setOnClickListener(v -> AppChrome.handleBack(this)); root.addView(close);
@@ -80,13 +87,13 @@ public class ServerLogActivity extends AppCompatActivity {
 
     private void addLogModeToggle(LinearLayout parent, boolean appSelected) {
         LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
-        Button app = new Button(this); app.setText("App Log"); app.setAllCaps(false);
         Button server = new Button(this); server.setText("Server Log"); server.setAllCaps(false);
+        Button app = new Button(this); app.setText("App Log"); app.setAllCaps(false);
         styleLogModeButton(app, appSelected); styleLogModeButton(server, !appSelected);
         app.setOnClickListener(v -> { startActivity(new Intent(this, LogActivity.class)); overridePendingTransition(0, 0); finish(); });
         server.setOnClickListener(v -> {});
-        row.addView(app, new LinearLayout.LayoutParams(0, dp(40), 1f));
-        LinearLayout.LayoutParams serverParams = new LinearLayout.LayoutParams(0, dp(40), 1f); serverParams.leftMargin = dp(6); row.addView(server, serverParams);
+        row.addView(server, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        LinearLayout.LayoutParams appParams = new LinearLayout.LayoutParams(0, dp(40), 1f); appParams.leftMargin = dp(6); row.addView(app, appParams);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); params.bottomMargin = dp(8); parent.addView(row, params);
     }
 
@@ -124,13 +131,14 @@ public class ServerLogActivity extends AppCompatActivity {
         logText.setTextColor(0xfff28b82);
     }
     private void render() {
+        boolean shouldStick = stickToBottom;
         SpannableStringBuilder shown = new SpannableStringBuilder(); int count = 0;
         for (Entry entry : entries) if (ServerLogFormatter.matchesFilter(entry.level, selectedFilter)) {
             int start = shown.length(); shown.append(entry.text).append('\n');
             shown.setSpan(new ForegroundColorSpan(colorFor(entry.level)), start, shown.length(), 0); count++;
         }
         logText.setText(shown.length() == 0 ? "No log entries." : shown); subtitle.setText(count + " entries shown · times shown in your phone's time zone"); logText.setTextColor(Color.rgb(224, 224, 224));
-        scrollView.post(() -> scrollView.fullScroll(View.FOCUS_DOWN));
+        if (shouldStick) scrollView.post(() -> scrollView.fullScroll(View.FOCUS_DOWN));
     }
     private int colorFor(String level) { if ("ERROR".equals(level)) return 0xffff6b6b; if ("WARNING".equals(level)) return 0xffffc857; if ("SUCCESS".equals(level)) return 0xff81c784; return 0xffe0e0e0; }
     private String visibleText() { SpannableStringBuilder text = new SpannableStringBuilder(); for (Entry entry : entries) if (ServerLogFormatter.matchesFilter(entry.level, selectedFilter)) text.append(entry.text).append('\n'); return text.toString(); }

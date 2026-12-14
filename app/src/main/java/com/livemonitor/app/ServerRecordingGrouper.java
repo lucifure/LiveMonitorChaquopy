@@ -17,17 +17,25 @@ public final class ServerRecordingGrouper {
         public final long modified;
         public final boolean inProgress;
         public final long durationSeconds;
+        public final String uploadStatus;
+        public final String retryAt;
 
         public RemoteFile(String name, long size, long modified, boolean inProgress) {
-            this(name, size, modified, inProgress, -1L);
+            this(name, size, modified, inProgress, -1L, null, "");
         }
 
         public RemoteFile(String name, long size, long modified, boolean inProgress, long durationSeconds) {
+            this(name, size, modified, inProgress, durationSeconds, null, "");
+        }
+
+        public RemoteFile(String name, long size, long modified, boolean inProgress, long durationSeconds, String uploadStatus, String retryAt) {
             this.name = name == null ? "" : name;
             this.size = Math.max(0L, size);
             this.modified = Math.max(0L, modified);
             this.inProgress = inProgress;
             this.durationSeconds = durationSeconds;
+            this.uploadStatus = uploadStatus;
+            this.retryAt = retryAt == null ? "" : retryAt;
         }
     }
 

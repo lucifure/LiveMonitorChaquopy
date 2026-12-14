@@ -65,10 +65,10 @@ public class ServerRecordingsActivity extends AppCompatActivity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        selectedSection = getPreferences(MODE_PRIVATE).getInt("selected_server_section", SECTION_MONITORING);
-        setTitle("Server Recordings"); setContentView(AppChrome.wrapWithBottomNav(this, buildView(), R.id.nav_server));
+        selectedSection = SECTION_MONITORING;
+        setTitle("Home"); setContentView(AppChrome.wrapWithBottomNav(this, buildView(), R.id.nav_server));
     }
-    @Override public void onBackPressed() { AppChrome.handleBack(this); }
+    @Override public void onBackPressed() { super.onBackPressed(); }
     @Override protected void onResume() { super.onResume(); AppChrome.selectCurrentTab(this, R.id.nav_server); }
     @Override public void onStart() { super.onStart(); visible = true; failedThumbnailKeys.clear(); refresh(); handler.postDelayed(poll, 20_000L); }
     @Override public void onStop() { visible = false; handler.removeCallbacks(poll); super.onStop(); }
@@ -157,9 +157,14 @@ public class ServerRecordingsActivity extends AppCompatActivity {
                 List<ServerRecordingGrouper.RemoteFile> loaded = new ArrayList<>(); JSONArray array = files.optJSONArray("recordings");
                 if (array != null) for (int i = 0; i < array.length(); i++) {
                     JSONObject file = array.optJSONObject(i);
-                    if (file != null) loaded.add(new ServerRecordingGrouper.RemoteFile(
+                    if (file != null) {
+                        JSONObject upload = file.optJSONObject("upload");
+                        loaded.add(new ServerRecordingGrouper.RemoteFile(
                         file.optString("name"), file.optLong("size"), file.optLong("modified"), file.optBoolean("in_progress"),
-                        file.isNull("duration") ? -1 : file.optLong("duration", -1)));
+                        file.isNull("duration") ? -1 : file.optLong("duration", -1),
+                        upload == null ? null : upload.optString("status", "none"),
+                        upload == null ? "" : retryAt(upload.opt("retry_at"))));
+                    }
                 }
                 runOnUiThread(() -> showData(status, loaded));
             } catch (Exception error) { runOnUiThread(() -> showError(readableError(error))); }
@@ -175,7 +180,7 @@ public class ServerRecordingsActivity extends AppCompatActivity {
         }
         statusView.setText(""); statusView.setVisibility(View.GONE); subtitleView.setText("Server · " + channels.size() + " " + (channels.size() == 1 ? "channel" : "channels"));
         JSONObject disk = status.optJSONObject("disk"); View diskRow = (View) diskView.getParent();
-        if (disk != null && disk.optLong("total") > 0) { long total = disk.optLong("total"), free = disk.optLong("free"); diskView.setText("Disk: " + bytes(free) + " free of " + bytes(total)); diskProgress.setProgress((int) Math.max(0, Math.min(1000, ((total - free) * 1000L) / total))); diskRow.setVisibility(View.VISIBLE); } else diskRow.setVisibility(View.GONE);
+        if (disk != null && disk.optLong("total") > 0) { long total = disk.optLong("total"), free = disk.optLong("free"); diskView.setText("Disk: " + gb(free) + " GB free of " + gb(total) + " GB"); diskProgress.setProgress((int) Math.max(0, Math.min(1000, ((total - free) * 1000L) / total))); diskRow.setVisibility(View.VISIBLE); } else diskRow.setVisibility(View.GONE);
         recordings.clear(); recordings.addAll(ServerRecordingGrouper.group(loaded));
         renderChannels(channels);
         renderRecordings();
@@ -449,6 +454,14 @@ public class ServerRecordingsActivity extends AppCompatActivity {
         recordingContainer.removeAllViews(); emptyView.setVisibility(selectedSection == SECTION_RECORDED_FILES && recordings.isEmpty() ? View.VISIBLE : View.GONE);
         for (ServerRecordingGrouper.Group group : recordings) {
             LinearLayout card = newServerCard(recordingContainer);
+            String uploadChip = uploadChip(group);
+            if (!uploadChip.isEmpty()) {
+                TextView chip = text(uploadChip, 12); chip.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                chip.setTextColor(0xffB9F6CA); chip.setPadding(dp(9), dp(4), dp(9), dp(4));
+                android.graphics.drawable.GradientDrawable chipBg = new android.graphics.drawable.GradientDrawable();
+                chipBg.setColor(0x3325C46A); chipBg.setCornerRadius(dp(14)); chip.setBackground(chipBg);
+                LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(-2, -2); chipParams.bottomMargin = dp(7); card.addView(chip, chipParams);
+            }
             if (group.isPartial()) {
                 addRecordingInfo(card, group);
             } else if (group.isInProgress()) {
@@ -466,6 +479,32 @@ public class ServerRecordingsActivity extends AppCompatActivity {
                 addWeightedAction(actions, down, false); addWeightedAction(actions, del, true); card.addView(actions);
             }
         }
+    }
+
+    private String uploadChip(ServerRecordingGrouper.Group group) {
+        if (group.files.isEmpty()) return "";
+        if (group.isInProgress()) return "Recording";
+        ServerRecordingGrouper.RemoteFile file = null;
+        for (ServerRecordingGrouper.RemoteFile candidate : group.files) {
+            if (candidate.uploadStatus != null && !"none".equalsIgnoreCase(candidate.uploadStatus)) {
+                file = candidate; break;
+            }
+        }
+        if (file == null) return "";
+        switch (file.uploadStatus.toLowerCase(Locale.US)) {
+            case "uploading": return "Uploading";
+            case "waiting": case "retry": case "rate_limited": case "limit_reached":
+                return file.retryAt.isEmpty() ? "Waiting" : "Waiting · next try " + file.retryAt;
+            case "uploaded": return "Uploaded";
+            case "failed": return "Failed";
+            default: return "";
+        }
+    }
+
+    private static String retryAt(Object value) {
+        if (!(value instanceof Number)) return "";
+        java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("MMM d, h:mm a", Locale.getDefault());
+        return format.format(new java.util.Date(((Number) value).longValue() * 1000L));
     }
 
     private void downloadGroup(ServerRecordingGrouper.Group group) {
@@ -520,6 +559,7 @@ public class ServerRecordingsActivity extends AppCompatActivity {
     private TextView text(String value, int size) { TextView text = new TextView(this); text.setText(value); text.setTextSize(size); text.setTextColor(getResources().getColor(R.color.lm_text_primary)); return text; }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     private static String bytes(long value) { if (value < 1024) return value + " B"; String[] u = {"KB", "MB", "GB", "TB"}; double n = value; int i = -1; do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1); return String.format(Locale.US, "%.1f %s", n, u[i]); }
+    private static String gb(long value) { return String.format(Locale.US, "%.2f", value / 1073741824.0d); }
     private static String relative(long seconds) { long delta = Math.max(0, System.currentTimeMillis() / 1000 - seconds); if (delta < 60) return "just now"; if (delta < 3600) return delta / 60 + " minutes ago"; if (delta < 86400) return delta / 3600 + " hours ago"; return delta / 86400 + " days ago"; }
     private static final class RemoteChannel {
         String name, url, quality, status, title, lastError, videoId;

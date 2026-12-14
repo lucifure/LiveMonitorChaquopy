@@ -40,6 +40,7 @@ public class LogActivity extends AppCompatActivity {
     private final List<LogItem> allLogs = new ArrayList<>();
     private final List<Button> filterButtons = new ArrayList<>();
     private String selectedFilter = "ALL";
+    private boolean scrollToNewest = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -80,7 +81,7 @@ public class LogActivity extends AppCompatActivity {
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(this);
-        title.setText("Global Log");
+        title.setText("App Log");
         title.setTextSize(22);
         title.setGravity(Gravity.CENTER_VERTICAL);
         title.setTextColor(Color.WHITE);
@@ -119,6 +120,12 @@ public class LogActivity extends AppCompatActivity {
         listView.setTranscriptMode(ListView.TRANSCRIPT_MODE_NORMAL);
         listView.setStackFromBottom(false);
         listView.setAdapter(adapter);
+        listView.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(android.widget.AbsListView view, int state) {}
+            @Override public void onScroll(android.widget.AbsListView view, int first, int visible, int total) {
+                if (total > 0) scrollToNewest = first + visible >= total;
+            }
+        });
         listView.setBackgroundColor(Color.rgb(15, 15, 15));
 
         LinearLayout.LayoutParams listParams = new LinearLayout.LayoutParams(
@@ -157,13 +164,12 @@ public class LogActivity extends AppCompatActivity {
     private void addLogModeToggle(LinearLayout parent, boolean appSelected) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        Button app = new Button(this); app.setText("App Log"); app.setAllCaps(false);
         Button server = new Button(this); server.setText("Server Log"); server.setAllCaps(false);
+        Button app = new Button(this); app.setText("App Log"); app.setAllCaps(false);
         styleLogModeButton(app, appSelected); styleLogModeButton(server, !appSelected);
-        app.setOnClickListener(v -> {});
         server.setOnClickListener(v -> { startActivity(new Intent(this, ServerLogActivity.class)); overridePendingTransition(0, 0); finish(); });
-        row.addView(app, new LinearLayout.LayoutParams(0, dp(40), 1f));
-        LinearLayout.LayoutParams serverParams = new LinearLayout.LayoutParams(0, dp(40), 1f); serverParams.leftMargin = dp(6); row.addView(server, serverParams);
+        row.addView(server, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        LinearLayout.LayoutParams appParams = new LinearLayout.LayoutParams(0, dp(40), 1f); appParams.leftMargin = dp(6); row.addView(app, appParams);
         LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); rowParams.bottomMargin = dp(8); parent.addView(row, rowParams);
     }
 
@@ -191,6 +197,7 @@ public class LogActivity extends AppCompatActivity {
         subtitle.setText(visible.size() + " entries shown · times shown in your phone's time zone");
         emptyView.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
         listView.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        if (!isEmpty && scrollToNewest) listView.post(() -> listView.setSelection(adapter.getCount() - 1));
     }
 
     private void addFilter(LinearLayout row, String label, String filter) {

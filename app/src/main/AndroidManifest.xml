@@ -53,6 +53,8 @@
             android:name=".MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
+        </activity>
+        <activity android:name=".ServerRecordingsActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -69,6 +71,7 @@
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
+            android:theme="@style/SettingsPanelTheme"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- Visible user-approved YouTube session / PO-token setup WebView for yt-dlp. -->
@@ -101,7 +104,6 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
-        <activity android:name=".ServerRecordingsActivity" android:exported="false" />
         <activity android:name=".ServerLogActivity" android:exported="false" />
 
         <!-- Foreground monitoring service:

@@ -49,13 +49,32 @@ public class SettingsActivity extends AppCompatActivity {
     private CheckBox scheduledCheckBox, allowCurrentRecordingCheckBox, waitForVideoCheckBox,
         liveFromStartCheckBox, skipUnavailableFragmentsCheckBox, convertTsToMp4CheckBox,
         restoreBootCheckBox, batteryOptimizationCheckBox, remoteConfigCheckBox, verboseDebugLoggingCheckBox;
+    private float panelSwipeStartX, panelSwipeStartY;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        android.view.Window window = getWindow();
+        if (window != null) {
+            window.setLayout(Math.round(getResources().getDisplayMetrics().widthPixels * 0.86f), ViewGroup.LayoutParams.MATCH_PARENT);
+            window.setGravity(Gravity.RIGHT);
+            window.setDimAmount(0.58f);
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            if (android.os.Build.VERSION.SDK_INT >= 31) window.setBackgroundBlurRadius(dp(24));
+        }
         storage = new AppStorage(this);
         settings = storage.loadSettings();
         storageAccessHelper = new StorageAccessHelper(this, this::onSaveLocationSelected);
         showMainSettings();
+    }
+
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+            panelSwipeStartX = event.getX(); panelSwipeStartY = event.getY();
+        } else if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
+            float dx = event.getX() - panelSwipeStartX, dy = event.getY() - panelSwipeStartY;
+            if (dx > dp(90) && Math.abs(dx) > Math.abs(dy) * 1.4f) { finish(); return true; }
+        }
+        return super.dispatchTouchEvent(event);
     }
 
     @Override protected void onResume() {

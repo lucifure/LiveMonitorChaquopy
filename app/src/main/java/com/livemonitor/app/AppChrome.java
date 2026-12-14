@@ -45,7 +45,7 @@ public final class AppChrome {
             if (itemId == R.id.nav_monitoring) target = MainActivity.class;
             else if (itemId == R.id.nav_server) target = ServerRecordingsActivity.class;
             else if (itemId == R.id.nav_files) target = DownloadedFilesActivity.class;
-            else if (itemId == R.id.nav_logs) target = LogActivity.class;
+            else if (itemId == R.id.nav_logs) target = ServerLogActivity.class;
             else return false;
 
             Intent intent = new Intent(current, target);
@@ -89,7 +89,7 @@ public final class AppChrome {
     }
 
     public static void handleBack(Activity activity) {
-        Intent intent = new Intent(activity, MainActivity.class);
+        Intent intent = new Intent(activity, ServerRecordingsActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         activity.startActivity(intent);
         activity.overridePendingTransition(0, 0);
