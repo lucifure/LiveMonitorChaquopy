@@ -80,7 +80,7 @@ public class DownloadedFilesActivity extends AppCompatActivity {
             }
         });
 
-        setTitle("Past Recordings");
+        setTitle("Files");
         setContentView(AppChrome.wrapWithBottomNav(this, buildContentView(), R.id.nav_files));
 
         refreshFiles();
@@ -116,7 +116,7 @@ public class DownloadedFilesActivity extends AppCompatActivity {
         titleRow.setPadding(0, 0, 0, dp(8));
 
         TextView title = new TextView(this);
-        title.setText("Past Recordings");
+        title.setText("Files");
         title.setTextSize(30);
         title.setGravity(Gravity.CENTER_VERTICAL);
         title.setTextColor(getResources().getColor(R.color.lm_text_primary));

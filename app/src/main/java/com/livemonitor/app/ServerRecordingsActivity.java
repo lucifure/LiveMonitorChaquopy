@@ -457,9 +457,18 @@ public class ServerRecordingsActivity extends AppCompatActivity {
             String uploadChip = uploadChip(group);
             if (!uploadChip.isEmpty()) {
                 TextView chip = text(uploadChip, 12); chip.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-                chip.setTextColor(0xffB9F6CA); chip.setPadding(dp(9), dp(4), dp(9), dp(4));
+                int chipTextColor = 0xffB9F6CA;
+                int chipFillColor = 0x3325C46A;
+                if ("Uploading".equals(uploadChip)) {
+                    chipTextColor = 0xff80DEEA; chipFillColor = 0x3333BCD0;
+                } else if (uploadChip.startsWith("Waiting")) {
+                    chipTextColor = 0xffFFD180; chipFillColor = 0x33FFAB40;
+                } else if ("Failed".equals(uploadChip) || "Recording".equals(uploadChip)) {
+                    chipTextColor = 0xffff8a9e; chipFillColor = 0x33F44366;
+                }
+                chip.setTextColor(chipTextColor); chip.setPadding(dp(9), dp(4), dp(9), dp(4));
                 android.graphics.drawable.GradientDrawable chipBg = new android.graphics.drawable.GradientDrawable();
-                chipBg.setColor(0x3325C46A); chipBg.setCornerRadius(dp(14)); chip.setBackground(chipBg);
+                chipBg.setColor(chipFillColor); chipBg.setCornerRadius(dp(14)); chip.setBackground(chipBg);
                 LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(-2, -2); chipParams.bottomMargin = dp(7); card.addView(chip, chipParams);
             }
             if (group.isPartial()) {
