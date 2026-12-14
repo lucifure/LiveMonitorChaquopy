@@ -16,6 +16,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -50,29 +51,33 @@ public class SettingsActivity extends AppCompatActivity {
         liveFromStartCheckBox, skipUnavailableFragmentsCheckBox, convertTsToMp4CheckBox,
         restoreBootCheckBox, batteryOptimizationCheckBox, remoteConfigCheckBox, verboseDebugLoggingCheckBox;
     private float panelSwipeStartX, panelSwipeStartY;
+    private boolean panelSwipeStarted;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        android.view.Window window = getWindow();
-        if (window != null) {
-            window.setLayout(Math.round(getResources().getDisplayMetrics().widthPixels * 0.86f), ViewGroup.LayoutParams.MATCH_PARENT);
-            window.setGravity(Gravity.RIGHT);
-            window.setDimAmount(0.58f);
-            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            if (android.os.Build.VERSION.SDK_INT >= 31) window.setBackgroundBlurRadius(dp(24));
+        try {
+            storage = new AppStorage(this);
+            settings = storage.loadSettings();
+            storageAccessHelper = new StorageAccessHelper(this, this::onSaveLocationSelected);
+            showMainSettings();
+        } catch (RuntimeException error) {
+            showSettingsError("opening settings", error);
+            showSettingsFailure();
         }
-        storage = new AppStorage(this);
-        settings = storage.loadSettings();
-        storageAccessHelper = new StorageAccessHelper(this, this::onSaveLocationSelected);
-        showMainSettings();
     }
 
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
         if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+            float width = getWindow().getDecorView().getWidth();
+            panelSwipeStarted = event.getX() >= width * 0.14f;
             panelSwipeStartX = event.getX(); panelSwipeStartY = event.getY();
         } else if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
             float dx = event.getX() - panelSwipeStartX, dy = event.getY() - panelSwipeStartY;
-            if (dx > dp(90) && Math.abs(dx) > Math.abs(dy) * 1.4f) { finish(); return true; }
+            boolean close = panelSwipeStarted && dx > dp(90) && Math.abs(dx) > Math.abs(dy) * 1.4f;
+            panelSwipeStarted = false;
+            if (close) { finish(); return true; }
+        } else if (event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+            panelSwipeStarted = false;
         }
         return super.dispatchTouchEvent(event);
     }
@@ -80,8 +85,12 @@ public class SettingsActivity extends AppCompatActivity {
     @Override protected void onResume() {
         super.onResume();
         if (storage != null) {
-            settings = storage.loadSettings();
-            bindSettingsToViews();
+            try {
+                settings = storage.loadSettings();
+                bindSettingsToViews();
+            } catch (RuntimeException error) {
+                showSettingsError("loading settings", error);
+            }
         }
     }
 
@@ -104,14 +113,54 @@ public class SettingsActivity extends AppCompatActivity {
     private void showMainSettings() {
         currentSection = "";
         setTitle("Settings");
-        setContentView(buildMainSettingsView());
+        try {
+            setPanelContent(buildMainSettingsView());
+        } catch (RuntimeException error) {
+            showSettingsError("building settings", error);
+            showSettingsFailure();
+        }
     }
 
     private void showSection(String section) {
         currentSection = section;
         setTitle(section);
-        setContentView(buildSectionView(section));
-        bindSettingsToViews();
+        try {
+            setPanelContent(buildSectionView(section));
+            bindSettingsToViews();
+        } catch (RuntimeException error) {
+            showSettingsError("building " + section + " settings", error);
+        }
+    }
+
+    private void setPanelContent(View content) {
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.TRANSPARENT);
+        View scrim = new View(this);
+        scrim.setBackgroundColor(Color.argb(148, 0, 0, 0));
+        scrim.setOnClickListener(v -> finish());
+        root.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        FrameLayout panel = new FrameLayout(this);
+        panel.setBackgroundResource(R.drawable.lm_settings_panel_background);
+        int panelWidth = Math.round(getResources().getDisplayMetrics().widthPixels * 0.86f);
+        FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(panelWidth,
+            ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
+        root.addView(panel, panelParams);
+        panel.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+    }
+
+    private void showSettingsFailure() {
+        TextView message = new TextView(this);
+        message.setText("Settings could not be loaded.");
+        message.setTextColor(Color.WHITE);
+        message.setGravity(Gravity.CENTER);
+        setPanelContent(message);
+    }
+
+    private void showSettingsError(String operation, Throwable error) {
+        CrashLogger.logHandledException(this, operation, error);
+        Toast.makeText(this, "Settings error: " + CrashLogger.safeMessage(error), Toast.LENGTH_SHORT).show();
     }
 
     private View buildMainSettingsView() {
@@ -155,7 +204,7 @@ public class SettingsActivity extends AppCompatActivity {
     private LinearLayout baseRoot() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundResource(R.drawable.lm_settings_panel_background);
+        root.setBackgroundColor(Color.TRANSPARENT);
         return root;
     }
 
@@ -177,7 +226,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
-        screen.setBackgroundResource(R.drawable.lm_settings_panel_background);
+        screen.setBackgroundColor(Color.TRANSPARENT);
         screen.addView(toolbar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
         screen.addView(scrollView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return screen;

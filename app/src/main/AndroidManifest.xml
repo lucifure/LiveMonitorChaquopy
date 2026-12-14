@@ -35,6 +35,7 @@
     <!-- The paired recorder uses a Tailscale private address. Tailscale encrypts
          this HTTP hop; public-server URLs must still use HTTPS. -->
     <application
+        android:name=".LiveMonitorApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="Live Monitor"

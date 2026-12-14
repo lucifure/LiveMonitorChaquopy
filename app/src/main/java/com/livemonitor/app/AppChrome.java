@@ -3,9 +3,11 @@ package com.livemonitor.app;
 import android.app.Activity;
 import android.content.Intent;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.util.TypedValue;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 
@@ -15,23 +17,33 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 public final class AppChrome {
     private AppChrome() {}
 
-    public static LinearLayout wrapWithBottomNav(Activity activity, View content, int selectedItemId) {
-        LinearLayout root = new LinearLayout(activity);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundResource(R.drawable.lm_screen_background);
+    public static View wrapWithBottomNav(Activity activity, View content, int selectedItemId) {
+        EdgeSwipeFrameLayout root = new EdgeSwipeFrameLayout(activity);
+        LinearLayout column = new LinearLayout(activity);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setBackgroundResource(R.drawable.lm_screen_background);
         // Like Home, this view uses the window decor's default system bar fitting.
-        root.addView(content, new LinearLayout.LayoutParams(
+        column.addView(content, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         BottomNavigationView nav = (BottomNavigationView) LayoutInflater.from(activity)
-            .inflate(R.layout.view_bottom_nav, root, false);
+            .inflate(R.layout.view_bottom_nav, column, false);
         LinearLayout.LayoutParams navParams = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         int margin = Math.round(14 * activity.getResources().getDisplayMetrics().density);
         navParams.setMargins(margin, 0, margin, Math.round(22 * activity.getResources().getDisplayMetrics().density));
-        root.addView(nav, navParams);
+        column.addView(nav, navParams);
         setupNav(activity, nav, selectedItemId);
+        root.addView(column, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        return root;
+    }
+
+    public static View wrapWithEdgeSwipe(Activity activity, View content) {
+        EdgeSwipeFrameLayout root = new EdgeSwipeFrameLayout(activity);
+        root.addView(content, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         return root;
     }
 
@@ -88,8 +100,70 @@ public final class AppChrome {
         activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
         button.setBackgroundResource(ripple.resourceId);
         button.setContentDescription("Settings");
-        button.setOnClickListener(v -> activity.startActivity(new Intent(activity, SettingsActivity.class)));
+        button.setOnClickListener(v -> openSettings(activity));
         return button;
+    }
+
+    private static void openSettings(Activity activity) {
+        activity.startActivity(new Intent(activity, SettingsActivity.class));
+    }
+
+    private static final class EdgeSwipeFrameLayout extends FrameLayout {
+        private final Activity activity;
+        private final float edgeWidth;
+        private final float swipeThreshold;
+        private float downX, downY;
+        private boolean edgeTracking, openingGesture;
+
+        EdgeSwipeFrameLayout(Activity activity) {
+            super(activity);
+            this.activity = activity;
+            float density = activity.getResources().getDisplayMetrics().density;
+            edgeWidth = 24f * density;
+            swipeThreshold = 80f * density;
+        }
+
+        @Override public boolean onInterceptTouchEvent(MotionEvent event) {
+            if (openingGesture) return true;
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = event.getX();
+                    downY = event.getY();
+                    edgeTracking = getWidth() - downX <= edgeWidth;
+                    openingGesture = false;
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (edgeTracking) {
+                        float dx = event.getX() - downX;
+                        float dy = event.getY() - downY;
+                        if (dx < -swipeThreshold && Math.abs(dx) > Math.abs(dy) * 1.4f) {
+                            openingGesture = true;
+                            return true;
+                        }
+                    }
+                    break;
+                case MotionEvent.ACTION_CANCEL:
+                case MotionEvent.ACTION_UP:
+                    edgeTracking = false;
+                    break;
+            }
+            return false;
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent event) {
+            if (!openingGesture) return super.onTouchEvent(event);
+            if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                openingGesture = false;
+                edgeTracking = false;
+                openSettings(activity);
+                return true;
+            }
+            if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                openingGesture = false;
+                edgeTracking = false;
+            }
+            return true;
+        }
     }
 
     public static void handleBack(Activity activity) {

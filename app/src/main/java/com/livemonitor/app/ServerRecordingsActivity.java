@@ -47,10 +47,10 @@ public class ServerRecordingsActivity extends AppCompatActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final List<ServerRecordingGrouper.Group> recordings = new ArrayList<>();
-    private TextView statusView, diskView, errorView, emptyView, subtitleView;
+    private TextView statusView, diskView, diskPercentView, errorView, emptyView, subtitleView;
     private EditText urlInput;
     private LinearLayout channelContainer, recordingContainer;
-    private ProgressBar diskProgress;
+    private StorageGaugeView diskGauge;
     private Button monitoringSectionButton, recordedFilesSectionButton;
     private int selectedSection;
     private static final int SECTION_MONITORING = 0;
@@ -109,9 +109,50 @@ public class ServerRecordingsActivity extends AppCompatActivity {
         recordedFilesSectionButton.setOnClickListener(v -> selectSection(SECTION_RECORDED_FILES));
 
         statusView = text("Checking server…", 14); statusView.setPadding(0, dp(10), 0, dp(2)); page.addView(statusView);
-        LinearLayout diskRow = new LinearLayout(this); diskRow.setOrientation(LinearLayout.VERTICAL); diskRow.setPadding(0, dp(3), 0, dp(2)); diskView = text("", 13); diskRow.addView(diskView);
-        diskProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); diskProgress.setMax(1000); if (android.os.Build.VERSION.SDK_INT >= 21) { diskProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff5DEBFF)); diskProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x5535404A)); }
-        diskRow.addView(diskProgress, new LinearLayout.LayoutParams(-1, dp(4))); diskRow.setVisibility(View.GONE); page.addView(diskRow); diskRow.setTag("disk_row");
+        LinearLayout diskRow = new LinearLayout(this);
+        diskRow.setOrientation(LinearLayout.VERTICAL);
+        diskRow.setGravity(Gravity.CENTER_HORIZONTAL);
+        diskRow.setPadding(dp(10), dp(10), dp(10), dp(10));
+        diskRow.setBackgroundResource(R.drawable.lm_glass_card_background);
+        TextView diskTitle = text("Server storage health", 16);
+        diskTitle.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        diskTitle.setGravity(Gravity.CENTER);
+        diskRow.addView(diskTitle, new LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT));
+        FrameLayout gaugeFrame = new FrameLayout(this);
+        LinearLayout.LayoutParams gaugeParams = new LinearLayout.LayoutParams(dp(128), dp(128));
+        gaugeParams.topMargin = dp(4);
+        diskGauge = new StorageGaugeView(this);
+        gaugeFrame.addView(diskGauge, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout gaugeLabels = new LinearLayout(this);
+        gaugeLabels.setOrientation(LinearLayout.VERTICAL);
+        gaugeLabels.setGravity(Gravity.CENTER);
+        diskView = text("Checking", 23);
+        diskView.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        gaugeLabels.addView(diskView);
+        diskPercentView = text("Free space", 12);
+        diskPercentView.setTextColor(getResources().getColor(R.color.lm_text_secondary));
+        gaugeLabels.addView(diskPercentView);
+        gaugeFrame.addView(gaugeLabels, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        diskRow.addView(gaugeFrame, gaugeParams);
+        LinearLayout percentLabels = new LinearLayout(this);
+        percentLabels.setOrientation(LinearLayout.HORIZONTAL);
+        percentLabels.setPadding(dp(8), 0, dp(8), 0);
+        TextView zeroLabel = text("0%", 12);
+        zeroLabel.setTextColor(getResources().getColor(R.color.lm_text_secondary));
+        TextView fullLabel = text("100%", 12);
+        fullLabel.setTextColor(getResources().getColor(R.color.lm_text_secondary));
+        fullLabel.setGravity(Gravity.END);
+        percentLabels.addView(zeroLabel, new LinearLayout.LayoutParams(0, -2, 1f));
+        percentLabels.addView(fullLabel, new LinearLayout.LayoutParams(0, -2, 1f));
+        diskRow.addView(percentLabels, new LinearLayout.LayoutParams(dp(128), -2));
+        TextView folderLabel = text("Recordings folder", 12);
+        folderLabel.setTextColor(getResources().getColor(R.color.lm_text_secondary));
+        folderLabel.setGravity(Gravity.CENTER);
+        diskRow.addView(folderLabel);
+        LinearLayout.LayoutParams diskCardParams = new LinearLayout.LayoutParams(-1, -2);
+        diskCardParams.bottomMargin = dp(8);
+        diskRow.setVisibility(View.GONE);
+        page.addView(diskRow, diskCardParams);
         errorView = text("", 14); errorView.setTextColor(0xfff28b82); errorView.setPadding(0, dp(6), 0, dp(2)); page.addView(errorView);
         channelContainer = new LinearLayout(this); channelContainer.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams cardsParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -179,14 +220,21 @@ public class ServerRecordingsActivity extends AppCompatActivity {
             channels.add(RemoteChannel.from(channel, serverTime));
         }
         statusView.setText(""); statusView.setVisibility(View.GONE); subtitleView.setText("Server · " + channels.size() + " " + (channels.size() == 1 ? "channel" : "channels"));
-        JSONObject disk = status.optJSONObject("disk"); View diskRow = (View) diskView.getParent();
-        if (disk != null && disk.optLong("total") > 0) { long total = disk.optLong("total"), free = disk.optLong("free"); diskView.setText("Disk: " + gb(free) + " GB free of " + gb(total) + " GB"); diskProgress.setProgress((int) Math.max(0, Math.min(1000, ((total - free) * 1000L) / total))); diskRow.setVisibility(View.VISIBLE); } else diskRow.setVisibility(View.GONE);
+        JSONObject disk = status.optJSONObject("disk"); View diskRow = (View) diskGauge.getParent().getParent();
+        if (disk != null && disk.optLong("total") > 0) {
+            long total = disk.optLong("total"), free = disk.optLong("free");
+            double freePercent = Math.max(0d, Math.min(100d, (free * 100d) / total));
+            diskView.setText(gb(free) + " GB");
+            diskPercentView.setText(String.format(Locale.US, "%.1f%% free", freePercent));
+            diskGauge.setFreePercent((float) freePercent);
+            diskRow.setVisibility(View.VISIBLE);
+        } else diskRow.setVisibility(View.GONE);
         recordings.clear(); recordings.addAll(ServerRecordingGrouper.group(loaded));
         renderChannels(channels);
         renderRecordings();
         selectSection(selectedSection);
     }
-    private void showError(String message) { errorView.setText(message); statusView.setText("Server status unavailable."); statusView.setVisibility(View.VISIBLE); diskView.setText(""); if (diskView.getParent() != null) ((View) diskView.getParent()).setVisibility(View.GONE); if (channelContainer != null) channelContainer.removeAllViews(); recordings.clear(); renderRecordings(); }
+    private void showError(String message) { errorView.setText(message); statusView.setText("Server status unavailable."); statusView.setVisibility(View.VISIBLE); diskView.setText(""); if (diskGauge != null && diskGauge.getParent() != null && diskGauge.getParent().getParent() != null) ((View) diskGauge.getParent().getParent()).setVisibility(View.GONE); if (channelContainer != null) channelContainer.removeAllViews(); recordings.clear(); renderRecordings(); }
 
     private void renderChannels(List<RemoteChannel> channels) {
         channelContainer.removeAllViews();

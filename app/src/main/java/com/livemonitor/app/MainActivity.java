@@ -40,6 +40,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Locale;
 
 /**
  * Main home screen.
@@ -75,7 +76,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot());
+        setContentView(AppChrome.wrapWithEdgeSwipe(this, binding.getRoot()));
 
         storage = new AppStorage(this);
 
@@ -837,27 +838,22 @@ public class MainActivity extends AppCompatActivity {
         java.io.File baseDir = externalDir == null ? getFilesDir() : externalDir;
         long usable = baseDir.getUsableSpace();
         long total = baseDir.getTotalSpace();
-        String freeSpace = RecordingProgressTracker.formatBytes(usable);
-        int freePercent = total <= 0L ? 0 : Math.round((usable * 100f) / total);
-        String folder = settings.getSaveLocationDisplayName();
         boolean hasCustomFolder = !settings.getSaveLocationUri().trim().isEmpty();
         String permission = hasCustomFolder && hasPersistedWritePermission(settings.getSaveLocationUri())
             ? "write permission valid"
             : hasCustomFolder ? "write permission needs reselect" : "using app storage";
-        String freeValue = freeSpace;
-        String freeUnit = "free";
-        int unitSeparator = freeSpace.lastIndexOf(' ');
-        if (unitSeparator > 0 && unitSeparator < freeSpace.length() - 1) {
-            freeValue = freeSpace.substring(0, unitSeparator);
-            freeUnit = freeSpace.substring(unitSeparator + 1) + " Free";
-        }
         String optimizedLabel = hasCustomFolder && permission.contains("needs")
             ? "Status: Reselect folder"
             : "Status: Optimized";
-        binding.storageGaugeView.setFreePercent(freePercent);
-        binding.storageFreeValueText.setText(freeValue);
-        binding.storageFreeLabelText.setText(freeUnit + " (" + freePercent + "%)");
+        binding.storageFreeValueText.setText("Disk: " + gb(usable) + " GB free of " + gb(total) + " GB");
+        binding.storageDiskProgress.setMax(1000);
+        binding.storageDiskProgress.setProgress(total <= 0L ? 0
+            : (int) Math.max(0L, Math.min(1000L, ((total - usable) * 1000L) / total)));
         binding.storageHealthText.setText(optimizedLabel);
+    }
+
+    private static String gb(long bytes) {
+        return String.format(Locale.US, "%.1f", bytes / 1073741824.0d);
     }
 
     private boolean hasPersistedWritePermission(String uriString) {

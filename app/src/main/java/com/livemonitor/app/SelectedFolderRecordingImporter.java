@@ -96,7 +96,7 @@ public class SelectedFolderRecordingImporter {
 
         result.scannedCount = folderFiles.size();
         if (folderFiles.isEmpty()) {
-            result.setMessage("No MP4/TS recordings were found in the selected save folder.");
+            result.setMessage("No MP4/TS/MKV/WebM recordings were found in the selected save folder.");
             return result;
         }
 
@@ -302,8 +302,12 @@ public class SelectedFolderRecordingImporter {
         String lowerMime = mimeType == null ? "" : mimeType.trim().toLowerCase(Locale.US);
         return lowerName.endsWith(".mp4")
             || lowerName.endsWith(".ts")
+            || lowerName.endsWith(".mkv")
+            || lowerName.endsWith(".webm")
             || "video/mp4".equals(lowerMime)
-            || "video/mp2t".equals(lowerMime);
+            || "video/mp2t".equals(lowerMime)
+            || "video/x-matroska".equals(lowerMime)
+            || "video/webm".equals(lowerMime);
     }
 
     private String titleFromFileName(String fileName) {

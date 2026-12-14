@@ -337,6 +337,18 @@ public class DownloadedFilesActivity extends AppCompatActivity {
         String path = recording.getBestPlayablePath();
         if (path != null && !path.trim().isEmpty()) {
             try {
+                if (isContentUri(path)) {
+                    try (android.database.Cursor cursor = getContentResolver().query(Uri.parse(path.trim()),
+                        new String[] { DocumentsContract.Document.COLUMN_LAST_MODIFIED }, null, null, null)) {
+                        if (cursor != null && cursor.moveToFirst()) {
+                            int modifiedColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+                            if (modifiedColumn >= 0 && !cursor.isNull(modifiedColumn)) {
+                                long modified = cursor.getLong(modifiedColumn);
+                                if (modified > 0L) return modified;
+                            }
+                        }
+                    }
+                }
                 File file = new File(path);
                 if (file.exists()) {
                     return file.lastModified();
@@ -530,7 +542,7 @@ public class DownloadedFilesActivity extends AppCompatActivity {
             }
 
             Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setDataAndType(uri, path.endsWith(".ts") ? "video/mp2t" : "video/mp4");
+            intent.setDataAndType(uri, recordingMimeType(path));
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
             startActivity(Intent.createChooser(intent, "Open recording"));
@@ -541,6 +553,14 @@ public class DownloadedFilesActivity extends AppCompatActivity {
                 Toast.LENGTH_LONG
             ).show();
         }
+    }
+
+    private String recordingMimeType(String path) {
+        String lower = path == null ? "" : Uri.decode(path).toLowerCase(java.util.Locale.US);
+        if (lower.endsWith(".ts")) return "video/mp2t";
+        if (lower.endsWith(".mkv")) return "video/x-matroska";
+        if (lower.endsWith(".webm")) return "video/webm";
+        return "video/mp4";
     }
 
     private static boolean isContentUri(String path) {
