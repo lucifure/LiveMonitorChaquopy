@@ -261,8 +261,6 @@
         app:itemIconTint="@color/bottom_nav_tint"
         app:itemTextColor="@color/bottom_nav_tint"
         app:itemIconSize="28dp"
-        app:itemActiveIndicatorEnabled="true"
-        app:itemActiveIndicatorColor="#522B78D4"
         app:itemTextAppearanceActive="@style/BottomNavTextActive"
         app:itemTextAppearanceInactive="@style/BottomNavTextInactive"
         app:labelVisibilityMode="labeled"

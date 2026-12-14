@@ -36,6 +36,7 @@ public final class AppChrome {
     }
 
     public static void setupNav(Activity current, BottomNavigationView nav, int selectedItemId) {
+        nav.setItemBackgroundResource(R.drawable.lm_bottom_nav_selected_background);
         nav.setSelectedItemId(selectedItemId);
         nav.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
