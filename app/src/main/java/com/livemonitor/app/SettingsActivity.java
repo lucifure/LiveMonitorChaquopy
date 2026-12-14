@@ -155,7 +155,7 @@ public class SettingsActivity extends AppCompatActivity {
     private LinearLayout baseRoot() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundResource(R.drawable.lm_screen_background);
+        root.setBackgroundResource(R.drawable.lm_settings_panel_background);
         return root;
     }
 
@@ -168,7 +168,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         ScrollView scrollView = new ScrollView(this);
         scrollView.setFillViewport(true);
-        scrollView.setBackgroundResource(R.drawable.lm_screen_background);
+        scrollView.setBackgroundColor(Color.TRANSPARENT);
         scrollView.addView(root, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         if (toolbar == null) {
@@ -177,7 +177,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
-        screen.setBackgroundResource(R.drawable.lm_screen_background);
+        screen.setBackgroundResource(R.drawable.lm_settings_panel_background);
         screen.addView(toolbar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
         screen.addView(scrollView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return screen;
@@ -187,7 +187,7 @@ public class SettingsActivity extends AppCompatActivity {
         Toolbar toolbar = new Toolbar(this);
         toolbar.setTitle(titleText);
         toolbar.setTitleTextColor(Color.WHITE);
-        toolbar.setBackgroundColor(Color.rgb(5, 36, 40));
+        toolbar.setBackgroundResource(R.drawable.lm_glass_button_background);
         toolbar.setNavigationIcon(R.drawable.ic_arrow_back_24);
         toolbar.setNavigationOnClickListener(v -> onBackPressed());
         root.addView(toolbar, new LinearLayout.LayoutParams(

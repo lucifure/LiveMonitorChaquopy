@@ -25,8 +25,11 @@ public final class AppChrome {
 
         BottomNavigationView nav = (BottomNavigationView) LayoutInflater.from(activity)
             .inflate(R.layout.view_bottom_nav, root, false);
-        root.addView(nav, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams navParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        int margin = Math.round(14 * activity.getResources().getDisplayMetrics().density);
+        navParams.setMargins(margin, 0, margin, Math.round(22 * activity.getResources().getDisplayMetrics().density));
+        root.addView(nav, navParams);
         setupNav(activity, nav, selectedItemId);
 
         return root;

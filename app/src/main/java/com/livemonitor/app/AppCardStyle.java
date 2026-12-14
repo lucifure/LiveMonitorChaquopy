@@ -17,14 +17,14 @@ public final class AppCardStyle {
         int vertical = Math.round(12 * context.getResources().getDisplayMetrics().density);
         card.setPadding(horizontal, vertical, horizontal, vertical);
         card.setBackgroundResource(R.drawable.lm_card_background);
-        card.setElevation(Math.round(8 * context.getResources().getDisplayMetrics().density));
+        card.setElevation(0);
     }
 
     public static void applyChannelCard(Context context, View card) {
         float density = context.getResources().getDisplayMetrics().density;
         card.setPadding(Math.round(14 * density), Math.round(14 * density), Math.round(14 * density), Math.round(12 * density));
         card.setBackgroundResource(R.drawable.lm_card_background);
-        card.setElevation(Math.round(8 * density));
+        card.setElevation(0);
     }
 
     public static void styleHomeActionButton(Context context, Button button) {

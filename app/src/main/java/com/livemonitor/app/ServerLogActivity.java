@@ -56,7 +56,7 @@ public class ServerLogActivity extends AppCompatActivity {
 
     private View buildView() {
         root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(12), dp(12), dp(12), dp(12)); root.setBackgroundColor(Color.rgb(15, 15, 15));
+        root.setPadding(dp(12), dp(12), dp(12), dp(12)); root.setBackgroundResource(R.drawable.lm_screen_background);
         root.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout titleRow = new LinearLayout(this); titleRow.setOrientation(LinearLayout.HORIZONTAL); titleRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(this); title.setText("Server Log"); title.setTextSize(22); title.setTextColor(Color.WHITE);
@@ -72,7 +72,7 @@ public class ServerLogActivity extends AppCompatActivity {
         LinearLayout actions = new LinearLayout(this); actions.setGravity(Gravity.CENTER);
         addAction(actions, "Refresh", v -> refresh()); addAction(actions, "Copy Log", v -> copyLog()); addAction(actions, "Save Log", v -> saveLog()); addAction(actions, "Clear Log", v -> confirmClear()); root.addView(actions);
 
-        scrollView = new ScrollView(this); scrollView.setFillViewport(true); scrollView.setBackgroundColor(Color.rgb(15, 15, 15));
+        scrollView = new ScrollView(this); scrollView.setFillViewport(true); scrollView.setBackgroundColor(Color.TRANSPARENT);
         scrollView.getViewTreeObserver().addOnScrollChangedListener(() -> {
             if (scrollView.getChildCount() > 0) {
                 View child = scrollView.getChildAt(0);
@@ -81,7 +81,7 @@ public class ServerLogActivity extends AppCompatActivity {
         });
         logText = new TextView(this); logText.setTextSize(12); logText.setTextColor(Color.rgb(224, 224, 224)); logText.setTextIsSelectable(true); logText.setPadding(0, dp(8), 0, dp(8)); scrollView.addView(logText);
         LinearLayout.LayoutParams logParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f); logParams.topMargin = dp(6); root.addView(scrollView, logParams);
-        Button close = new Button(this); close.setText("Close"); close.setAllCaps(false); close.setOnClickListener(v -> AppChrome.handleBack(this)); root.addView(close);
+        Button close = new Button(this); close.setText("Close"); close.setAllCaps(false); close.setTextColor(Color.WHITE); close.setBackgroundResource(R.drawable.lm_glass_button_background); close.setOnClickListener(v -> AppChrome.handleBack(this)); root.addView(close);
         updateFilterButtons(); return root;
     }
 
@@ -99,7 +99,8 @@ public class ServerLogActivity extends AppCompatActivity {
 
     private void styleLogModeButton(Button button, boolean selected) {
         button.setTextColor(selected ? Color.WHITE : Color.rgb(190, 190, 190));
-        button.setBackgroundResource(selected ? R.drawable.lm_blue_add_pill_background : R.drawable.lm_glass_button_background);
+        button.setBackgroundResource(selected ? R.drawable.lm_button_primary_background : R.drawable.lm_glass_button_background);
+        button.setBackgroundTintList(null);
     }
 
     private void addFilter(LinearLayout row, String label, String filter) {
@@ -108,9 +109,9 @@ public class ServerLogActivity extends AppCompatActivity {
     }
     private void updateFilterButtons() {
         String[] filters = {"ALL", "ERRORS", "WARNINGS", "SUCCESS"};
-        for (int i = 0; i < filterButtons.size(); i++) { boolean selected = filters[i].equals(selectedFilter); filterButtons.get(i).setTextColor(selected ? Color.WHITE : Color.rgb(190, 190, 190)); filterButtons.get(i).setBackgroundTintList(android.content.res.ColorStateList.valueOf(selected ? 0xff455a64 : 0xff242424)); }
+        for (int i = 0; i < filterButtons.size(); i++) { boolean selected = filters[i].equals(selectedFilter); filterButtons.get(i).setTextColor(selected ? Color.WHITE : Color.rgb(190, 190, 190)); filterButtons.get(i).setBackgroundResource(selected ? R.drawable.lm_button_primary_background : R.drawable.lm_glass_button_background); filterButtons.get(i).setBackgroundTintList(null); }
     }
-    private void addAction(LinearLayout row, String label, View.OnClickListener click) { Button button = new Button(this); button.setText(label); button.setAllCaps(false); button.setOnClickListener(click); button.setTextSize(12); row.addView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)); }
+    private void addAction(LinearLayout row, String label, View.OnClickListener click) { Button button = new Button(this); button.setText(label); button.setAllCaps(false); button.setTextColor(Color.WHITE); button.setBackgroundResource(R.drawable.lm_glass_button_background); button.setOnClickListener(click); button.setTextSize(12); row.addView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)); }
 
     private void refresh() {
         executor.execute(() -> { try {

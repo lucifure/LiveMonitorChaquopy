@@ -91,7 +91,7 @@ public class LogAdapter extends BaseAdapter {
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(12), dp(8), dp(12), dp(8));
-        root.setBackgroundColor(Color.rgb(15, 15, 15));
+        root.setBackgroundColor(Color.TRANSPARENT);
 
         TextView header = new TextView(context);
         header.setTextSize(12);

@@ -78,7 +78,7 @@ public class ServerRecordingsActivity extends AppCompatActivity {
         android.widget.ScrollView root = new android.widget.ScrollView(this);
         root.setFillViewport(true); root.setBackgroundResource(R.drawable.lm_screen_background);
         LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(20), dp(16), dp(20), dp(16)); root.addView(page);
+        page.setPadding(dp(20), dp(16), dp(20), dp(96)); root.addView(page);
         android.widget.FrameLayout heading = new android.widget.FrameLayout(this);
         heading.setMinimumHeight(dp(88));
         LinearLayout titleGroup = new LinearLayout(this); titleGroup.setOrientation(LinearLayout.VERTICAL); titleGroup.setGravity(Gravity.CENTER);
@@ -138,8 +138,8 @@ public class ServerRecordingsActivity extends AppCompatActivity {
         if (button == null) return;
         button.setTextColor(selected ? getResources().getColor(R.color.white) : getResources().getColor(R.color.text_secondary));
         if (selected) {
-            button.setBackgroundResource(R.drawable.lm_blue_add_pill_background);
-            button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getResources().getColor(R.color.info)));
+            button.setBackgroundResource(R.drawable.lm_button_primary_background);
+            button.setBackgroundTintList(null);
         } else {
             button.setBackgroundResource(R.drawable.lm_glass_button_background);
             button.setBackgroundTintList(null);
@@ -568,7 +568,7 @@ public class ServerRecordingsActivity extends AppCompatActivity {
     private TextView text(String value, int size) { TextView text = new TextView(this); text.setText(value); text.setTextSize(size); text.setTextColor(getResources().getColor(R.color.lm_text_primary)); return text; }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     private static String bytes(long value) { if (value < 1024) return value + " B"; String[] u = {"KB", "MB", "GB", "TB"}; double n = value; int i = -1; do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1); return String.format(Locale.US, "%.1f %s", n, u[i]); }
-    private static String gb(long value) { return String.format(Locale.US, "%.2f", value / 1073741824.0d); }
+    private static String gb(long value) { return String.format(Locale.US, "%.1f", value / 1073741824.0d); }
     private static String relative(long seconds) { long delta = Math.max(0, System.currentTimeMillis() / 1000 - seconds); if (delta < 60) return "just now"; if (delta < 3600) return delta / 60 + " minutes ago"; if (delta < 86400) return delta / 3600 + " hours ago"; return delta / 86400 + " days ago"; }
     private static final class RemoteChannel {
         String name, url, quality, status, title, lastError, videoId;

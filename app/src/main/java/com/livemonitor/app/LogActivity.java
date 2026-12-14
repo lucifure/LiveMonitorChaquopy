@@ -74,7 +74,7 @@ public class LogActivity extends AppCompatActivity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(12), dp(12), dp(12), dp(12));
-        root.setBackgroundColor(Color.rgb(15, 15, 15));
+        root.setBackgroundResource(R.drawable.lm_screen_background);
         root.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         LinearLayout titleRow = new LinearLayout(this);
@@ -126,7 +126,7 @@ public class LogActivity extends AppCompatActivity {
                 if (total > 0) scrollToNewest = first + visible >= total;
             }
         });
-        listView.setBackgroundColor(Color.rgb(15, 15, 15));
+        listView.setBackgroundColor(Color.TRANSPARENT);
 
         LinearLayout.LayoutParams listParams = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -153,6 +153,8 @@ public class LogActivity extends AppCompatActivity {
         Button close = new Button(this);
         close.setText("Close");
         close.setAllCaps(false);
+        close.setTextColor(Color.WHITE);
+        close.setBackgroundResource(R.drawable.lm_glass_button_background);
         close.setOnClickListener(v -> AppChrome.handleBack(this));
         root.addView(close);
 
@@ -175,7 +177,8 @@ public class LogActivity extends AppCompatActivity {
 
     private void styleLogModeButton(Button button, boolean selected) {
         button.setTextColor(selected ? Color.WHITE : Color.rgb(190, 190, 190));
-        button.setBackgroundResource(selected ? R.drawable.lm_blue_add_pill_background : R.drawable.lm_glass_button_background);
+        button.setBackgroundResource(selected ? R.drawable.lm_button_primary_background : R.drawable.lm_glass_button_background);
+        button.setBackgroundTintList(null);
     }
 
     private void refreshLogs() {
@@ -220,9 +223,8 @@ public class LogActivity extends AppCompatActivity {
         for (int i = 0; i < filterButtons.size(); i++) {
             boolean selected = filters[i].equals(selectedFilter);
             filterButtons.get(i).setTextColor(selected ? Color.WHITE : Color.rgb(190, 190, 190));
-            filterButtons.get(i).setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                selected ? 0xff455a64 : 0xff242424
-            ));
+            filterButtons.get(i).setBackgroundResource(selected ? R.drawable.lm_button_primary_background : R.drawable.lm_glass_button_background);
+            filterButtons.get(i).setBackgroundTintList(null);
         }
     }
 
@@ -232,6 +234,8 @@ public class LogActivity extends AppCompatActivity {
         button.setAllCaps(false);
         button.setOnClickListener(click);
         button.setTextSize(12);
+        button.setTextColor(Color.WHITE);
+        button.setBackgroundResource(R.drawable.lm_glass_button_background);
         row.addView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     }
 
