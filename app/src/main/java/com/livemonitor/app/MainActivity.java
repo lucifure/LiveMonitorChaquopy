@@ -76,7 +76,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
-        setContentView(AppChrome.wrapWithEdgeSwipe(this, binding.getRoot()));
+        setContentView(AppChrome.wrapWithBottomNav(this, binding.getRoot(), R.id.nav_monitoring));
 
         storage = new AppStorage(this);
 
@@ -208,7 +208,7 @@ public class MainActivity extends AppCompatActivity {
     private void setupClickListeners() {
         binding.btnAddChannel.setOnClickListener(v -> handleUrlSubmit());
 
-        AppChrome.setupNav(this, binding.bottomNavigation, R.id.nav_monitoring);
+        AppChrome.selectCurrentTab(this, R.id.nav_monitoring);
 
         binding.btnMenu.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
     }

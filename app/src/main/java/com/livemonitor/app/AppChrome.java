@@ -34,6 +34,7 @@ public final class AppChrome {
         navParams.setMargins(margin, 0, margin, Math.round(22 * activity.getResources().getDisplayMetrics().density));
         column.addView(nav, navParams);
         setupNav(activity, nav, selectedItemId);
+        setupNavSwipe(activity, nav, selectedItemId);
         root.addView(column, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -73,6 +74,54 @@ public final class AppChrome {
             current.startActivity(intent);
             current.overridePendingTransition(0, 0);
             return false;
+        });
+    }
+
+    private static void setupNavSwipe(Activity current, BottomNavigationView nav, int selectedItemId) {
+        final float threshold = 48f * current.getResources().getDisplayMetrics().density;
+        final float[] down = new float[2];
+        final boolean[] swiping = {false};
+        final int[] swipeDirection = {0};
+        final int[] tabs = {R.id.nav_server, R.id.nav_monitoring, R.id.nav_files, R.id.nav_logs};
+        nav.setOnTouchListener((view, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    down[0] = event.getX();
+                    down[1] = event.getY();
+                    swiping[0] = false;
+                    swipeDirection[0] = 0;
+                    return false;
+                case MotionEvent.ACTION_MOVE: {
+                    float dx = event.getX() - down[0];
+                    float dy = event.getY() - down[1];
+                    if (Math.abs(dx) > threshold && Math.abs(dx) > Math.abs(dy) * 1.4f) {
+                        swiping[0] = true;
+                        swipeDirection[0] = dx < 0 ? 1 : -1;
+                        return true;
+                    }
+                    return swiping[0];
+                }
+                case MotionEvent.ACTION_UP:
+                    if (swiping[0]) {
+                        int index = 0;
+                        while (index < tabs.length && tabs[index] != selectedItemId) index++;
+                        int next = index + swipeDirection[0];
+                        if (index < tabs.length && next >= 0 && next < tabs.length) {
+                            nav.setSelectedItemId(tabs[next]);
+                        }
+                        swiping[0] = false;
+                        swipeDirection[0] = 0;
+                        return true;
+                    }
+                    return false;
+                case MotionEvent.ACTION_CANCEL:
+                    boolean consumed = swiping[0];
+                    swiping[0] = false;
+                    swipeDirection[0] = 0;
+                    return consumed;
+                default:
+                    return swiping[0];
+            }
         });
     }
 
