@@ -1,0 +1,9 @@
+<resources>
+    <string name="upload_chip_private">Uploaded · Private</string>
+    <string name="upload_chip_not_private">Not private</string>
+    <string name="upload_chip_processing">Processing</string>
+    <string name="upload_chip_rejected">Rejected</string>
+    <string name="upload_chip_failed">Failed</string>
+    <string name="upload_chip_removed">Removed</string>
+    <string name="youtube_checked">Checked %1$s</string>
+</resources>

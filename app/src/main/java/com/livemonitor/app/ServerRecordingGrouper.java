@@ -19,6 +19,10 @@ public final class ServerRecordingGrouper {
         public final long durationSeconds;
         public final String uploadStatus;
         public final String retryAt;
+        public final String ytStatus;
+        public final String ytPrivacy;
+        public final String ytReason;
+        public final String ytCheckedAt;
 
         public RemoteFile(String name, long size, long modified, boolean inProgress) {
             this(name, size, modified, inProgress, -1L, null, "");
@@ -29,6 +33,12 @@ public final class ServerRecordingGrouper {
         }
 
         public RemoteFile(String name, long size, long modified, boolean inProgress, long durationSeconds, String uploadStatus, String retryAt) {
+            this(name, size, modified, inProgress, durationSeconds, uploadStatus, retryAt, null, null, null, null);
+        }
+
+        public RemoteFile(String name, long size, long modified, boolean inProgress, long durationSeconds,
+                          String uploadStatus, String retryAt, String ytStatus, String ytPrivacy,
+                          String ytReason, String ytCheckedAt) {
             this.name = name == null ? "" : name;
             this.size = Math.max(0L, size);
             this.modified = Math.max(0L, modified);
@@ -36,6 +46,10 @@ public final class ServerRecordingGrouper {
             this.durationSeconds = durationSeconds;
             this.uploadStatus = uploadStatus;
             this.retryAt = retryAt == null ? "" : retryAt;
+            this.ytStatus = ytStatus;
+            this.ytPrivacy = ytPrivacy;
+            this.ytReason = ytReason;
+            this.ytCheckedAt = ytCheckedAt;
         }
     }
 

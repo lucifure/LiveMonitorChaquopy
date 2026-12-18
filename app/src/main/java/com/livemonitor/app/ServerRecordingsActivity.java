@@ -204,7 +204,11 @@ public class ServerRecordingsActivity extends AppCompatActivity {
                         file.optString("name"), file.optLong("size"), file.optLong("modified"), file.optBoolean("in_progress"),
                         file.isNull("duration") ? -1 : file.optLong("duration", -1),
                         upload == null ? null : upload.optString("status", "none"),
-                        upload == null ? "" : retryAt(upload.opt("retry_at"))));
+                        upload == null ? "" : retryAt(upload.opt("retry_at")),
+                        upload == null ? null : optionalString(upload, "yt_status"),
+                        upload == null ? null : optionalString(upload, "yt_privacy"),
+                        upload == null ? null : optionalString(upload, "yt_reason"),
+                        upload == null ? null : optionalString(upload, "yt_checked_at")));
                     }
                 }
                 runOnUiThread(() -> showData(status, loaded));
@@ -502,18 +506,25 @@ public class ServerRecordingsActivity extends AppCompatActivity {
         recordingContainer.removeAllViews(); emptyView.setVisibility(selectedSection == SECTION_RECORDED_FILES && recordings.isEmpty() ? View.VISIBLE : View.GONE);
         for (ServerRecordingGrouper.Group group : recordings) {
             LinearLayout card = newServerCard(recordingContainer);
-            String uploadChip = uploadChip(group);
-            if (!uploadChip.isEmpty()) {
-                TextView chip = text(uploadChip, 12); chip.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            UploadChip uploadChip = uploadChip(group);
+            if (uploadChip != null) {
+                TextView chip = text(uploadChip.label, 12); chip.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                 int chipTextColor = 0xffB9F6CA;
                 int chipFillColor = 0x3325C46A;
-                if ("Uploading".equals(uploadChip)) {
+                if (uploadChip.kind == UploadChip.WARNING) {
+                    chipTextColor = 0xffffd180; chipFillColor = 0x33FFAB40;
+                } else if (uploadChip.kind == UploadChip.NEUTRAL) {
+                    chipTextColor = 0xffCFD8DC; chipFillColor = 0x33263238;
+                } else if (uploadChip.kind == UploadChip.ERROR || uploadChip.kind == UploadChip.FAILED) {
+                    chipTextColor = 0xffff8a9e; chipFillColor = 0x33F44366;
+                } else if ("Uploading".equals(uploadChip.label) || "Processing".equals(uploadChip.label)) {
                     chipTextColor = 0xff80DEEA; chipFillColor = 0x3333BCD0;
-                } else if (uploadChip.startsWith("Waiting")) {
+                } else if (uploadChip.label.startsWith("Waiting")) {
                     chipTextColor = 0xffFFD180; chipFillColor = 0x33FFAB40;
-                } else if ("Failed".equals(uploadChip) || "Recording".equals(uploadChip)) {
+                } else if ("Failed".equals(uploadChip.label) || "Recording".equals(uploadChip.label)) {
                     chipTextColor = 0xffff8a9e; chipFillColor = 0x33F44366;
                 }
+                if (!uploadChip.accessibility.isEmpty()) chip.setContentDescription(uploadChip.label + ". " + uploadChip.accessibility);
                 chip.setTextColor(chipTextColor); chip.setPadding(dp(9), dp(4), dp(9), dp(4));
                 android.graphics.drawable.GradientDrawable chipBg = new android.graphics.drawable.GradientDrawable();
                 chipBg.setColor(chipFillColor); chipBg.setCornerRadius(dp(14)); chip.setBackground(chipBg);
@@ -538,24 +549,71 @@ public class ServerRecordingsActivity extends AppCompatActivity {
         }
     }
 
-    private String uploadChip(ServerRecordingGrouper.Group group) {
-        if (group.files.isEmpty()) return "";
-        if (group.isInProgress()) return "Recording";
+    private static final class UploadChip {
+        static final int NORMAL = 0, WARNING = 1, ERROR = 2, FAILED = 3, NEUTRAL = 4;
+        final String label;
+        final int kind;
+        final String accessibility;
+        UploadChip(String label, int kind, String accessibility) {
+            this.label = label; this.kind = kind; this.accessibility = accessibility;
+        }
+    }
+
+    private UploadChip uploadChip(ServerRecordingGrouper.Group group) {
+        if (group.files.isEmpty()) return null;
+        if (group.isInProgress()) return new UploadChip("Recording", UploadChip.FAILED, "");
         ServerRecordingGrouper.RemoteFile file = null;
         for (ServerRecordingGrouper.RemoteFile candidate : group.files) {
             if (candidate.uploadStatus != null && !"none".equalsIgnoreCase(candidate.uploadStatus)) {
                 file = candidate; break;
             }
         }
-        if (file == null) return "";
-        switch (file.uploadStatus.toLowerCase(Locale.US)) {
-            case "uploading": return "Uploading";
-            case "waiting": case "retry": case "rate_limited": case "limit_reached":
-                return file.retryAt.isEmpty() ? "Waiting" : "Waiting · next try " + file.retryAt;
-            case "uploaded": return "Uploaded";
-            case "failed": return "Failed";
-            default: return "";
+        if (file == null) return null;
+        if ("uploaded".equalsIgnoreCase(file.uploadStatus) && file.ytStatus != null && !file.ytStatus.trim().isEmpty()) {
+            String detail = youtubeCheckDetail(file);
+            switch (file.ytStatus.toLowerCase(Locale.US)) {
+                case "processed":
+                    if ("private".equalsIgnoreCase(file.ytPrivacy))
+                        return new UploadChip(getString(R.string.upload_chip_private), UploadChip.NORMAL, detail);
+                    return new UploadChip(getString(R.string.upload_chip_not_private), UploadChip.WARNING, detail);
+                case "uploaded": return new UploadChip(getString(R.string.upload_chip_processing), UploadChip.NEUTRAL, detail);
+                case "rejected": return new UploadChip(getString(R.string.upload_chip_rejected), UploadChip.ERROR, detail);
+                case "failed": return new UploadChip(getString(R.string.upload_chip_failed), UploadChip.FAILED, detail);
+                case "missing": case "deleted":
+                    return new UploadChip(getString(R.string.upload_chip_removed), UploadChip.ERROR, detail);
+                default: break;
+            }
         }
+        switch (file.uploadStatus.toLowerCase(Locale.US)) {
+            case "uploading": return new UploadChip("Uploading", UploadChip.NORMAL, "");
+            case "waiting": case "retry": case "rate_limited": case "limit_reached":
+                return new UploadChip(file.retryAt.isEmpty() ? "Waiting" : "Waiting · next try " + file.retryAt, UploadChip.NORMAL, "");
+            case "uploaded": return new UploadChip("Uploaded", UploadChip.NORMAL, "");
+            case "failed": return new UploadChip("Failed", UploadChip.FAILED, "");
+            default: return null;
+        }
+    }
+
+    private String youtubeCheckDetail(ServerRecordingGrouper.RemoteFile file) {
+        List<String> parts = new ArrayList<>();
+        if (file.ytReason != null && !file.ytReason.trim().isEmpty()) parts.add(file.ytReason.trim());
+        Long checkedAt = parseTimestamp(file.ytCheckedAt);
+        if (checkedAt != null) {
+            CharSequence relative = android.text.format.DateUtils.getRelativeTimeSpanString(
+                checkedAt, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS);
+            parts.add(getString(R.string.youtube_checked, relative));
+        }
+        return android.text.TextUtils.join(". ", parts);
+    }
+
+    private static Long parseTimestamp(String value) {
+        if (value == null || value.trim().isEmpty()) return null;
+        try { return java.time.Instant.parse(value.trim()).toEpochMilli(); }
+        catch (Exception ignored) { return null; }
+    }
+
+    private static String optionalString(JSONObject object, String key) {
+        return object.has(key) && !object.isNull(key) ? object.optString(key, null) : null;
     }
 
     private static String retryAt(Object value) {
